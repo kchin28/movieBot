@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Reflection;
 using Discord;
 using Discord.Commands;
+using Discord.Interactions;
 using Discord.WebSocket;
 using Microsoft.Extensions.DependencyInjection;
 using dbot.Services;
@@ -16,6 +17,7 @@ namespace dbot
     class Program
     {
         private CommandService commands;
+        private InteractionService _interactions;
         private DiscordSocketClient client;
         private IServiceProvider services;
         private IServiceCollection serviceCollection;
@@ -48,6 +50,7 @@ namespace dbot
 
             client = new DiscordSocketClient(config);
             commands = new CommandService();
+             _interactions = new InteractionService(client.Rest);
             serviceCollection = new ServiceCollection();
           
             serviceCollection.AddSingleton(new NominationsService(new AutoSerializedDictionary<User, Nomination>(nominationsFile)));
@@ -58,6 +61,23 @@ namespace dbot
             services = serviceCollection.BuildServiceProvider();
             await InstallCommands();
             
+            // 1. Discover and load all InteractionModuleBase classes in your project
+            await _interactions.AddModulesAsync(Assembly.GetEntryAssembly(), services);
+
+            client.Ready += async () =>
+            {
+                // Registers globally (can take up to 1 hour to propagate)
+                // Use RegisterCommandsToGuildAsync(GUILD_ID) for instant updates during testing
+                await _interactions.RegisterCommandsGloballyAsync();
+            };
+
+            // 3. Route incoming interactions (slash commands, buttons, modals) to the service
+            client.InteractionCreated += async (interaction) =>
+            {
+                var context = new SocketInteractionContext(client, interaction);
+                await _interactions.ExecuteCommandAsync(context, services);
+            };
+
             while (true)
             {
                 try
