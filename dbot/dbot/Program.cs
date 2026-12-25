@@ -57,6 +57,7 @@ namespace dbot
             serviceCollection.AddSingleton(new VotingService(new AutoSerializedDictionary<User, int>(votesFile)));
             serviceCollection.AddSingleton(new OmdbService(omdbToken));
             serviceCollection.AddSingleton(commands);
+            serviceCollection.AddSingleton(_interactions);
 
             services = serviceCollection.BuildServiceProvider();
             await InstallCommands();
@@ -100,7 +101,6 @@ namespace dbot
             await commands.AddModuleAsync<NominationsModule>(services);
             await commands.AddModuleAsync<ViewModule>(services);
             await commands.AddModuleAsync<InfoModule>(services);
-            await commands.AddModuleAsync<HelpModule>(services);
         }
 
         public async Task HandleCommand(SocketMessage messageParam)
