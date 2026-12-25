@@ -40,7 +40,13 @@ namespace dbot
             var votesFile = tokenManager.GetToken(TokenKey.VotesFile);
             Console.WriteLine($"Hello World! {omdbToken} {discordToken}");
 
-            client = new DiscordSocketClient();
+            var config = new DiscordSocketConfig
+            {
+                // Combine AllUnprivileged with any privileged intents your bot needs
+                GatewayIntents = GatewayIntents.AllUnprivileged | GatewayIntents.MessageContent | GatewayIntents.GuildMembers
+            };
+
+            client = new DiscordSocketClient(config);
             commands = new CommandService();
             serviceCollection = new ServiceCollection();
           
